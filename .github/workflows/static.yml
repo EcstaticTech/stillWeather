@@ -2,12 +2,8 @@
 # ──────────────────────────────────────────────────────────────────────────────
 # stillWeather — GitHub Pages deployment
 #
-# Deploys only the site files (index.html, assets, icons, manifests).
-# Worker files (wrangler.toml, lightning-proxy.js) stay in the repo
-# for version control but are NOT published to the public Pages site.
-#
-# No API key injection needed here — the Weatherbit key lives in
-# Cloudflare Workers encrypted secrets, never in any file.
+# Deploys only the static PWA files (index.html, manifest.webmanifest, sw.js,
+# icons/, and root favicons). Backend ingest/ and Worker files stay out of dist/.
 # ──────────────────────────────────────────────────────────────────────────────
 
 name: Deploy static content to Pages
@@ -38,23 +34,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 2 ── Assemble only the site files into dist/
-      #      This keeps wrangler.toml and lightning-proxy.js out of the
-      #      public Pages site (they contain no secrets, but no need to serve them).
+      # 2 ── Assemble only the static PWA files into dist/
       - name: Assemble site files
         run: |
-          mkdir dist
-          cp index.html dist/
-          cp site.webmanifest dist/
-          cp favicon.ico dist/
-          cp favicon.svg dist/
-          cp favicon-96x96.png dist/
-          cp apple-touch-icon.png dist/
-          cp web-app-manifest-192x192.png dist/
-          cp web-app-manifest-512x512.png dist/
-          cp GitHub_Invertocat_Black.svg dist/
+          mkdir -p dist
+          cp index.html manifest.webmanifest sw.js dist/
+          cp -r icons dist/
+          for f in favicon.ico favicon.svg favicon-96x96.png GitHub_Invertocat_Black.svg; do
+            [ -f "$f" ] && cp "$f" dist/
+          done
+          touch dist/.nojekyll
           echo "✅ Site files assembled in dist/"
-          ls -la dist/
+          ls -la dist/ dist/icons/
 
       # 3 ── Configure GitHub Pages
       - name: Setup Pages
