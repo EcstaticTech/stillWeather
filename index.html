@@ -4,12 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Practice Weather Decision Tool</title>
-<link rel="icon" type="image/png" href="favicon-96x96.png" sizes="96x96" />
-<link rel="icon" type="image/svg+xml" href="favicon.svg" />
-<link rel="shortcut icon" href="favicon.ico" />
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
-<meta name="apple-mobile-web-app-title" content="WeatherTool" />
-<link rel="manifest" href="site.webmanifest" />
+<link rel="icon" type="image/png" href="./favicon-96x96.png" sizes="96x96" />
+<link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+<link rel="shortcut icon" href="./favicon.ico" />
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+<meta name="theme-color" content="#09090b" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="stillWeather" />
+<link rel="manifest" href="./manifest.webmanifest" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
@@ -467,7 +471,23 @@ const locations = {
   }
 };
 
-let currentLocationKey = 'stillwater';
+function getWindyEmbedUrl(loc) {
+  return `https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=in&metricTemp=%C2%B0F&metricWind=mph&zoom=7&overlay=radar&product=radar&level=surface&lat=${loc.lat}&lon=${loc.lon}`;
+}
+
+const VALID_SITES = new Set(['stillwater', 'mitch', 'bethany']);
+const requestedSite = new URLSearchParams(window.location.search).get('site');
+let currentLocationKey = VALID_SITES.has(requestedSite) ? requestedSite : 'stillwater';
+
+const initialRadio = document.querySelector(`input[name="location"][value="${currentLocationKey}"]`);
+if (initialRadio) initialRadio.checked = true;
+if (currentLocationKey !== 'stillwater') {
+  const initLoc = locations[currentLocationKey];
+  const initIframe = document.getElementById('windy-iframe');
+  if (initIframe && initLoc) {
+    initIframe.src = getWindyEmbedUrl(initLoc);
+  }
+}
 
 // ============================================================
 //  STATE
@@ -1448,7 +1468,7 @@ document.querySelectorAll('input[name="location"]').forEach(el => {
     const loc = locations[currentLocationKey];
     const iframe = document.getElementById('windy-iframe');
     if (iframe) {
-      iframe.src = `https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=in&metricTemp=%C2%B0F&metricWind=mph&zoom=7&overlay=radar&product=radar&level=surface&lat=${loc.lat}&lon=${loc.lon}`;
+      iframe.src = getWindyEmbedUrl(loc);
     }
     if (leafletMap) {
       leafletMap.setView([loc.lat, loc.lon], 9);
@@ -1546,6 +1566,15 @@ fetchWeatherData();
 
 // Auto-poll lightning & radar status every 60 seconds
 setInterval(fetchLightningData, 60000);
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker
+        .register('./sw.js', { scope: './' })
+        .catch((err) => console.warn('[stillWeather] SW registration failed:', err));
+    });
+  }
 </script>
 </body>
 </html>
